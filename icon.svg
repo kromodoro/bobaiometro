@@ -1,7 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#4f46e5"/>
-  <path d="M256 96 L384 144 L384 272 C384 352 320 416 256 432 C192 416 128 352 128 272 L128 144 Z"
-        fill="none" stroke="white" stroke-width="28" stroke-linejoin="round"/>
-  <path d="M200 256 L236 292 L316 212"
-        fill="none" stroke="white" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
+    <defs>
+        <path id="textArc" d="M 55,205 A 145,145 0 0,1 345,205" fill="none" />
+    </defs>
+
+    <rect width="400" height="400" fill="transparent" />
+
+    <circle cx="200" cy="200" r="185" fill="none" stroke="#F59E0B" stroke-width="12" />
+    <circle cx="200" cy="200" r="168" fill="none" stroke="#F59E0B" stroke-width="4" />
+
+    <text font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="34" fill="#F59E0B" letter-spacing="3">
+        <textPath href="#textArc" startOffset="50%" text-anchor="middle">
+            BOBAIÔMETRO
+        </textPath>
+    </text>
+
+    <path d="M 96,260 A 120,120 0 1,1 304,260" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" />
+
+    <g stroke="#F59E0B" stroke-width="6" stroke-linecap="round">
+        <line x1="80" y1="200" x2="105" y2="200" transform="rotate(-30 200 200)" /> <line x1="80" y1="200" x2="95"  y2="200" transform="rotate(0 200 200)" />
+        <line x1="80" y1="200" x2="105" y2="200" transform="rotate(30 200 200)" />
+        <line x1="80" y1="200" x2="95"  y2="200" transform="rotate(60 200 200)" />
+        <line x1="80" y1="200" x2="105" y2="200" transform="rotate(90 200 200)" /> <line x1="80" y1="200" x2="95"  y2="200" transform="rotate(120 200 200)" />
+        <line x1="80" y1="200" x2="105" y2="200" transform="rotate(150 200 200)" />
+        <line x1="80" y1="200" x2="95"  y2="200" transform="rotate(180 200 200)" />
+        <line x1="80" y1="200" x2="105" y2="200" transform="rotate(210 200 200)" /> </g>
+
+    <g transform="rotate(165 200 200)">
+        <path d="M 200,190 L 60,200 L 200,210 Z" fill="#F59E0B" />
+        
+        <path d="M 200,193 L 235,193 L 235,207 L 200,207 Z" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        
+        <circle cx="200" cy="200" r="22" fill="#ffffff" stroke="#F59E0B" stroke-width="8" />
+    </g>
 </svg>
