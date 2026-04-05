@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mapas de Decisão">
+  <title>Mapas de Decisão</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    .slide-in { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    .pulse-red   { animation: pR 2s infinite; }
+    .pulse-green { animation: pG 2s infinite; }
+    .pulse-amber { animation: pA 2s infinite; }
+    @keyframes pR { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.35)}  50%{box-shadow:0 0 0 10px rgba(239,68,68,0)} }
+    @keyframes pG { 0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.35)}  50%{box-shadow:0 0 0 10px rgba(34,197,94,0)} }
+    @keyframes pA { 0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.35)} 50%{box-shadow:0 0 0 10px rgba(245,158,11,0)} }
+    body { overscroll-behavior: none; }
+  </style>
+</head>
+<body class="bg-gray-950 min-h-screen flex flex-col select-none">
+
+  <!-- Tailwind safelist: all dynamic color classes used in JS -->
+  <div class="hidden
+    bg-indigo-900/40 bg-indigo-900/50 bg-indigo-950 border-indigo-500 border-indigo-600 border-indigo-700 border-indigo-800 text-indigo-200 text-indigo-300 text-indigo-400 bg-indigo-600 bg-indigo-700 hover:bg-indigo-500 hover:bg-indigo-600 hover:bg-indigo-950 hover:border-indigo-500
+    bg-emerald-900/40 bg-emerald-900/50 bg-emerald-950 border-emerald-500 border-emerald-600 border-emerald-700 border-emerald-800 text-emerald-200 text-emerald-300 text-emerald-400 bg-emerald-700 hover:bg-emerald-600 hover:bg-emerald-950 hover:border-emerald-500
+    bg-rose-900/40 bg-rose-900/50 bg-rose-950 border-rose-500 border-rose-600 border-rose-700 border-rose-800 text-rose-200 text-rose-300 text-rose-400 bg-rose-700 hover:bg-rose-600 hover:bg-rose-950 hover:border-rose-500
+    bg-teal-900/40 bg-teal-900/50 bg-teal-950 border-teal-500 border-teal-600 border-teal-700 border-teal-800 text-teal-200 text-teal-300 text-teal-400 bg-teal-700 bg-teal-800 hover:bg-teal-600 hover:bg-teal-700 hover:bg-teal-950 hover:border-teal-500
+    bg-fuchsia-900/40 bg-fuchsia-900/50 bg-fuchsia-950 border-fuchsia-500 border-fuchsia-600 border-fuchsia-700 border-fuchsia-800 text-fuchsia-200 text-fuchsia-300 text-fuchsia-400 bg-fuchsia-700 hover:bg-fuchsia-600 hover:bg-fuchsia-950 hover:border-fuchsia-500
+    bg-violet-900/40 bg-violet-900/50 bg-violet-950 border-violet-500 border-violet-600 border-violet-700 border-violet-800 text-violet-200 text-violet-300 text-violet-400 bg-violet-700 hover:bg-violet-600 hover:bg-violet-950 hover:border-violet-500
+    bg-amber-900/40 bg-amber-900/50 bg-amber-950 border-amber-500 border-amber-600 border-amber-700 border-amber-800 text-amber-200 text-amber-300 text-amber-400 bg-amber-700 hover:bg-amber-600 hover:bg-amber-950 hover:border-amber-500
+    bg-sky-900/40 bg-sky-900/50 bg-sky-950 border-sky-500 border-sky-600 border-sky-700 border-sky-800 text-sky-200 text-sky-300 text-sky-400 bg-sky-700 hover:bg-sky-600 hover:bg-sky-950 hover:border-sky-500
+    bg-blue-900/40 bg-blue-900/50 bg-blue-950 border-blue-500 border-blue-600 border-blue-800 text-blue-200 text-blue-300 text-blue-400 bg-blue-700 bg-blue-800 hover:bg-blue-700 hover:border-blue-500
+    bg-pink-900/50 border-pink-500 text-pink-300 text-pink-400
+    bg-red-900 bg-red-900/50 bg-red-950 border-red-500 text-red-200 text-red-300 text-red-400 bg-red-700 hover:bg-red-600
+    bg-green-900 bg-green-900/50 bg-green-950 border-green-500 text-green-200 text-green-300 text-green-400 bg-green-700 hover:bg-green-600
+    bg-orange-900 text-orange-300 bg-orange-700 hover:bg-orange-600
+    bg-yellow-950 border-yellow-700 text-yellow-300 text-yellow-400
+    bg-gray-700 hover:bg-gray-600
+    shadow-indigo-950 shadow-emerald-950
+  "></div>
+
+  <!-- Header -->
+  <header class="bg-indigo-700 text-white px-4 py-3 flex items-center gap-3 sticky top-0 z-10 shadow-xl">
+    <button id="hdr-back" onclick="goHome()" class="hidden text-indigo-300 hover:text-white p-1 -ml-1 transition-colors" aria-label="Início">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+      </svg>
+    </button>
+    <div id="hdr-icon" class="text-2xl leading-none">🗺️</div>
+    <div class="flex-1 min-w-0">
+      <h1 id="hdr-title" class="font-bold text-sm leading-tight truncate">Mapas de Decisão</h1>
+      <p  id="hdr-sub"   class="text-indigo-300 text-xs truncate">Escolha uma categoria</p>
+    </div>
+    <div id="phase-badge" class="hidden bg-indigo-600 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap">
+      Fase <span id="phase-num">1</span> de 4
+    </div>
+  </header>
+
+  <div class="h-1 bg-gray-800 sticky top-[52px] z-10">
+    <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-500" style="width:0%"></div>
+  </div>
+
+  <main class="flex-1 p-4 pb-10 max-w-lg mx-auto w-full" id="app"></main>
+
+  <script>
+  // ─────────────────────────────────────────────────────────────────────────────
+  // STATE
+  // ─────────────────────────────────────────────────────────────────────────────
+  const F = false;
+  function mk() {
+    return {
+      screen: 'home', phase: 0,
+      apRisks:[F,F,F,F], apP3:null,
+      devQ1:null, devQ2:null, devComplexity:null, devScenario:null,
+      relState:null, relCosts:[F,F,F,F], relPattern:null,
+      sauSymp:[F,F,F,F], sauLife:[F,F,F,F], sauDuration:null,
+      estMotiv:null, estRisk:null, estReversible:null,
+      espState:null, espOrigin:null, espControl:null,
+      finType:null, finRisks:[F,F,F,F], finAligned:null,
+      eduMotiv:null, eduAligned:null, eduRes:[F,F,F,F],
+    };
+  }
+  let S = mk();
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CORE
+  // ─────────────────────────────────────────────────────────────────────────────
+  const SCREENS = {
+    home: renderHome, ap: renderAP, dev: renderDev,
+    rel: renderRel,   sau: renderSau, est: renderEst,
+    esp: renderEsp,   fin: renderFin, edu: renderEdu,
+  };
+  const HDR = {
+    home:['🗺️','Mapas de Decisão','Escolha uma categoria'],
+    ap:  ['🛡️','Autoproteção','Mapa de Decisão · Geral'],
+    dev: ['🚀','Desenvolvimento','Filtro de Projetos'],
+    rel: ['💞','Relacionamentos','Mapa de Decisão'],
+    sau: ['🏥','Saúde','Mapa de Decisão'],
+    est: ['✨','Estética','Mapa de Decisão'],
+    esp: ['🔮','Espírito','Mapa de Decisão'],
+    fin: ['💰','Financeiro','Mapa de Decisão'],
+    edu: ['📚','Estudos','Mapa de Decisão'],
+  };
+
+  function render() {
+    const cfg = HDR[S.screen] || HDR.home;
+    document.getElementById('hdr-icon').textContent  = cfg[0];
+    document.getElementById('hdr-title').textContent = cfg[1];
+    document.getElementById('hdr-sub').textContent   = cfg[2];
+    document.getElementById('hdr-back').classList.toggle('hidden', S.screen === 'home');
+    const bar   = document.getElementById('progress-bar');
+    const badge = document.getElementById('phase-badge');
+    if (S.screen === 'home' || S.phase === 0) {
+      bar.style.width = '0%'; badge.classList.add('hidden');
+    } else {
+      bar.style.width = (S.phase/4*100)+'%';
+      badge.classList.remove('hidden');
+      document.getElementById('phase-num').textContent = S.phase;
+    }
+    const el = document.getElementById('app');
+    el.innerHTML = '';
+    (SCREENS[S.screen] || renderHome)(el);
+  }
+
+  function T() { window.scrollTo({top:0,behavior:'smooth'}); }
+
+  function goHome() { S = mk(); render(); T(); }
+  function start(sc) { S.screen = sc; S.phase = 0; render(); T(); }
+
+  function go(p) {
+    if (p === 0) {
+      ({
+        ap:  ()=>{ S.apRisks=[F,F,F,F]; S.apP3=null; },
+        dev: ()=>{ S.devQ1=null; S.devQ2=null; S.devComplexity=null; S.devScenario=null; },
+        rel: ()=>{ S.relState=null; S.relCosts=[F,F,F,F]; S.relPattern=null; },
+        sau: ()=>{ S.sauSymp=[F,F,F,F]; S.sauLife=[F,F,F,F]; S.sauDuration=null; },
+        est: ()=>{ S.estMotiv=null; S.estRisk=null; S.estReversible=null; },
+        esp: ()=>{ S.espState=null; S.espOrigin=null; S.espControl=null; },
+        fin: ()=>{ S.finType=null; S.finRisks=[F,F,F,F]; S.finAligned=null; },
+        edu: ()=>{ S.eduMotiv=null; S.eduAligned=null; S.eduRes=[F,F,F,F]; },
+      }[S.screen] || (()=>{}))();
+    }
+    S.phase = p; render(); T();
+  }
+
+  function setProgress(pct) { document.getElementById('progress-bar').style.width = pct+'%'; }
+  function app() { return document.getElementById('app'); }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // UI HELPERS
+  // ─────────────────────────────────────────────────────────────────────────────
+  const CHKSVG = '<svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+
+  function H(el, html) { el.innerHTML = html; }
+
+  function phaseHdr(icon, color, label, title, desc) {
+    return `<div class="bg-${color}-900/40 border border-${color}-600 rounded-2xl p-4">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="text-3xl leading-none">${icon}</span>
+        <div><div class="text-${color}-400 text-xs font-semibold uppercase tracking-widest">${label}</div>
+        <div class="text-white font-bold text-base">${title}</div></div>
+      </div>
+      <p class="text-gray-400 text-sm leading-relaxed">${desc}</p>
+    </div>`;
+  }
+
+  function pBtn(lbl, fn) {
+    return `<button onclick="${fn}" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 shadow-lg shadow-indigo-950">${lbl}</button>`;
+  }
+  function cBtn(lbl, fn, color, extra='') {
+    return `<button onclick="${fn}" class="w-full bg-${color}-700 hover:bg-${color}-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 ${extra}">${lbl}</button>`;
+  }
+  function bBtn(fn) {
+    return `<button onclick="${fn}" class="w-full bg-gray-800 hover:bg-gray-700 text-gray-400 font-medium py-3 rounded-2xl text-sm transition-all active:scale-95">← Voltar</button>`;
+  }
+
+  function checkItem(prefix, i, icon, label, desc) {
+    return `<button onclick="ck('${prefix}',${i})" id="${prefix}B${i}"
+      class="w-full bg-gray-800 border-2 border-gray-700 rounded-2xl p-4 text-left transition-all active:scale-95">
+      <div class="flex items-start gap-3">
+        <span class="text-2xl leading-none flex-shrink-0 mt-0.5">${icon}</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-white font-semibold text-sm mb-1">${label}</div>
+          <div class="text-gray-400 text-xs leading-relaxed">${desc}</div>
+        </div>
+        <div id="${prefix}C${i}" class="w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all"></div>
+      </div>
+    </button>`;
+  }
+
+  const CK_MAP = {
+    ap: ()=>S.apRisks, rel: ()=>S.relCosts,
+    ss: ()=>S.sauSymp, sl: ()=>S.sauLife,
+    fin: ()=>S.finRisks, edu: ()=>S.eduRes,
+  };
+  function ck(p, i) {
+    const a = CK_MAP[p]?.(); if (!a) return;
+    a[i] = !a[i]; setUI(p, i, a[i]);
+  }
+  function setUI(p, i, on) {
+    const b = document.getElementById(p+'B'+i);
+    const c = document.getElementById(p+'C'+i);
+    if (!b) return;
+    b.classList.toggle('bg-red-950', on);   b.classList.toggle('border-red-500', on);
+    b.classList.toggle('bg-gray-800', !on); b.classList.toggle('border-gray-700', !on);
+    c.className = on
+      ? 'w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-red-500 border-2 border-red-500 transition-all'
+      : 'w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all';
+    c.innerHTML = on ? CHKSVG : '';
+  }
+  function initUI(p) { CK_MAP[p]?.()?.forEach((v,i)=>{ if(v) setUI(p,i,true); }); }
+
+  function verdictCard(n, color, title, quote, when) {
+    return `<div class="bg-gray-800 border border-${color}-900 rounded-2xl p-4">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="bg-${color}-900 text-${color}-300 font-extrabold text-sm rounded-lg w-8 h-8 flex items-center justify-center flex-shrink-0">${n}</div>
+        <div class="text-white font-bold text-sm">${title}</div>
+      </div>
+      <div class="bg-gray-950 rounded-xl p-3 mb-2">
+        <p class="text-yellow-300 text-sm italic leading-relaxed">${quote}</p>
+      </div>
+      <p class="text-gray-500 text-xs">${when}</p>
+    </div>`;
+  }
+
+  function alertScreen(pulse, icon, tagColor, tag, title, body, continueFn, continueLabel, backFn) {
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-${tagColor}-900/50 border-2 border-${tagColor}-500 rounded-2xl p-5 ${pulse} text-center">
+        <div class="text-5xl mb-3 leading-none">${icon}</div>
+        <div class="text-${tagColor}-400 text-xs font-semibold uppercase tracking-widest mb-1">${tag}</div>
+        <h2 class="text-white text-2xl font-extrabold mb-3">${title}</h2>
+        <p class="text-${tagColor}-200 text-sm leading-relaxed">${body}</p>
+      </div>
+      ${continueFn ? `${pBtn(continueLabel||'Continuar →', continueFn)}` : ''}
+      ${bBtn(backFn||'go(1)')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // HOME
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderHome(el) {
+    const cats = [
+      ['ap',  '🛡️','indigo','Geral',         'Autoproteção',     ['Pressão','Riscos','Veredito']],
+      ['dev', '🚀','emerald','Desenvolvimento','Projetos',         ['Viabilidade','Delegação','MEM']],
+      ['rel', '💞','rose',  'Pessoal',        'Relacionamentos',  ['Limites','Padrões','Ação']],
+      ['sau', '🏥','teal',  'Bem-estar',      'Saúde',            ['Urgência','Hábitos','Cuidado']],
+      ['est', '✨','fuchsia','Pessoal',        'Estética',         ['Motivação','Risco','Decisão']],
+      ['esp', '🔮','violet','Interior',       'Espírito',         ['Estado','Origem','Práticas']],
+      ['fin', '💰','amber', 'Pessoal',        'Financeiro',       ['Impulso','Orçamento','Metas']],
+      ['edu', '📚','sky',   'Crescimento',    'Estudos',          ['Motivação','Recursos','Plano']],
+    ];
+    H(el, `<div class="slide-in flex flex-col gap-5 py-4">
+      <div class="text-center pb-2">
+        <div class="text-6xl mb-3 leading-none">🗺️</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapas de Decisão</h2>
+        <p class="text-gray-500 text-sm">Selecione uma categoria para iniciar.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${cats.map(([sc,ic,cl,tp,nm,tags]) => `
+          <button onclick="start('${sc}')"
+            class="bg-gray-800 hover:bg-${cl}-950 border-2 border-${cl}-800 hover:border-${cl}-500 rounded-2xl p-4 text-left transition-all active:scale-95 group">
+            <div class="text-3xl mb-2 leading-none">${ic}</div>
+            <div class="text-${cl}-400 text-xs font-semibold uppercase tracking-widest mb-0.5">${tp}</div>
+            <div class="text-white font-bold text-sm leading-tight mb-2">${nm}</div>
+            <div class="flex flex-wrap gap-1">
+              ${tags.map(t=>`<span class="bg-${cl}-900/60 text-${cl}-300 text-xs px-1.5 py-0.5 rounded-full">${t}</span>`).join('')}
+            </div>
+          </button>`).join('')}
+      </div>
+      <p class="text-center text-gray-600 text-xs">Toque para iniciar uma avaliação</p>
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── AUTOPROTEÇÃO ─────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderAP(el) {
+    [renderAPi,renderAP1,renderAP2,renderAP3,renderAP4][S.phase]?.(el);
+  }
+  function renderAPi(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">🛡️</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-indigo-400 font-semibold mb-4">de Autoproteção</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para tomar decisões seguras e não se prejudicar em situações de pressão.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['🚦','Fase 1','O Freio de Mão'],['⚠️','Fase 2','Análise de Danos'],['👤','Fase 3','Análise de Propriedade'],['⚖️','Fase 4','O Veredito']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-indigo-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-indigo-950 border border-indigo-700 rounded-2xl p-4 text-center">
+        <p class="text-indigo-200 text-sm">💡 A primeira regra é <strong class="text-white">nunca decidir sob pressão</strong>.</p>
+      </div>
+      ${pBtn('Iniciar Avaliação →','go(1)')}
+    </div>`);
+  }
+  function renderAP1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🚦','indigo','Fase 1','O Freio de Mão','Nunca tome uma decisão enquanto estiver sendo pressionado(a).')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">A pessoa está exigindo uma resposta ou ação <span class="text-yellow-400 font-extrabold">imediata</span>?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('⚠️&nbsp;&nbsp;Sim, está me pressionando','ap1yes()','red')}
+        ${cBtn('✅&nbsp;&nbsp;Não, tenho tempo para pensar','go(2)','green')}
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function ap1yes() {
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-red-900/50 border-2 border-red-500 rounded-2xl p-5 pulse-red text-center">
+        <div class="text-5xl mb-3 leading-none">🛑</div>
+        <div class="text-red-400 text-xs font-semibold uppercase tracking-widest mb-1">Alerta Vermelho</div>
+        <h2 class="text-white text-2xl font-extrabold mb-4">PARE AGORA</h2>
+        <div class="bg-gray-950/60 rounded-xl p-4 mb-4">
+          <p class="text-gray-400 text-xs mb-2 font-semibold uppercase tracking-wide">Diga para a pessoa:</p>
+          <p class="text-yellow-300 text-base font-bold italic text-center leading-relaxed">"Vou avaliar e te dou<br>um retorno em breve."</p>
+        </div>
+        <p class="text-red-300 text-sm leading-relaxed">Só continue quando estiver <strong class="text-white">sozinho(a) e calmo(a)</strong>.</p>
+      </div>
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4 text-center"><p class="text-gray-400 text-sm">⏸️ Quando estiver pronto(a), volte e continue.</p></div>
+      ${pBtn('Continuar análise agora →','go(2)')}${bBtn('go(1)')}
+    </div>`);
+    setProgress(12.5);
+  }
+  function renderAP2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('⚠️','yellow','Fase 2','Análise de Danos','Marque todos os riscos que se aplicam a esta situação.')}
+      <div class="flex flex-col gap-3">
+        ${checkItem('ap',0,'🏥','Risco Físico / Saúde','Pode machucar a mim, minha família, animais ou danificar minha casa?')}
+        ${checkItem('ap',1,'💸','Risco Financeiro','Se algo der errado, serei eu a pagar ou arcar com o prejuízo?')}
+        ${checkItem('ap',2,'⚖️','Risco Legal / Ético','Viola alguma regra, lei ou me coloca em posição de fraude?')}
+        ${checkItem('ap',3,'⏱️','Risco de Tempo / Energia','Vai sugar meu tempo de forma desproporcional ao benefício?')}
+      </div>
+      ${pBtn('Avaliar Riscos →','ap2go()')}${bBtn('go(1)')}
+    </div>`);
+    initUI('ap');
+  }
+  function ap2go() {
+    if (S.apRisks.some(Boolean)) { go(3); return; }
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-green-900/50 border-2 border-green-500 rounded-2xl p-6 pulse-green text-center">
+        <div class="text-6xl mb-3 leading-none">✅</div>
+        <div class="text-green-400 text-xs font-semibold uppercase tracking-widest mb-1">Resultado</div>
+        <h2 class="text-white text-2xl font-extrabold mb-3">A Ideia Parece Segura</h2>
+        <p class="text-green-200 text-sm leading-relaxed">Nenhum risco significativo identificado. Você pode seguir em frente com confiança.</p>
+      </div>
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4"><p class="text-gray-300 text-sm leading-relaxed">💡 Mesmo sem riscos aparentes, se algo mudar, volte e reavalie.</p></div>
+      ${pBtn('🔄 Fazer nova avaliação','go(0)')}
+    </div>`);
+    setProgress(100);
+  }
+  function renderAP3(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('👤','orange','Fase 3','Análise de Propriedade','Muitas vezes assumimos riscos por problemas que não são nossos.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">Este problema é <span class="text-orange-400 font-extrabold">originalmente seu</span>?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('👤&nbsp;&nbsp;Sim, é um problema meu',"ap3ans('mine')",'orange')}
+        ${cBtn('👥&nbsp;&nbsp;Não, é problema de terceiros',"ap3ans('other')",'purple')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function ap3ans(ans) {
+    S.apP3 = ans;
+    const mine = ans==='mine';
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-${mine?'orange':'purple'}-900/50 border-2 border-${mine?'orange':'purple'}-500 rounded-2xl p-5 text-center">
+        <div class="text-5xl mb-3 leading-none">${mine?'👤':'👥'}</div>
+        <h3 class="text-white font-extrabold text-xl mb-3">${mine?'Responsabilidade Sua':'Problema de Terceiros'}</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">${mine
+          ?'A responsabilidade é sua — mas não significa assumir riscos desnecessários. Você precisa de uma <strong class="text-white">solução segura</strong>.'
+          :'O problema é de outra pessoa. <strong class="text-white">Por que você está assumindo o risco por ela?</strong> É possível ajudar sem se colocar em perigo.'
+        }</p>
+      </div>
+      ${pBtn('Ver Veredito →','go(4)')}${bBtn('go(3)')}
+    </div>`);
+    setProgress(87.5);
+  }
+  function renderAP4(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('⚖️','indigo','Fase 4','O Veredito','Escolha a ação mais adequada com base nas análises anteriores.')}
+      <div class="flex flex-col gap-3">
+        ${verdictCard('1','red','Rejeição Direta','"Não me sinto confortável com os riscos envolvidos nisso, não vou poder fazer."','Use quando o risco é inaceitável.')}
+        ${verdictCard('2','purple','Devolução da Responsabilidade','"Entendo o seu problema, mas como a compra foi feita no seu nome/cartão, você mesmo precisará acionar a loja."','Use para problemas de terceiros.')}
+        ${verdictCard('3','green','Proposta de Alternativa Segura','"Não vou aplicar esse veneno aqui. Em vez disso, vamos contratar um dedetizador profissional."','Use quando há alternativas mais seguras.')}
+      </div>
+      ${pBtn('🔄 Fazer nova avaliação','go(0)')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── DESENVOLVIMENTO ───────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderDev(el) {
+    [renderDevi,renderDev1,renderDev2,renderDev3,renderDev4][S.phase]?.(el);
+  }
+  function renderDevi(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">🚀</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Filtro de Projetos</h2>
+        <p class="text-emerald-400 font-semibold mb-4">e Governança</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Avalie se uma nova ideia deve se tornar um projeto e quem deve ser o responsável.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['🎯','Fase 1','Filtro de Viabilidade'],['📋','Fase 2','Escopo e Recursos'],['🏗️','Fase 3','Matriz de Admin.'],['🔒','Fase 4','Protocolo de Proteção']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-emerald-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-emerald-950 border border-emerald-700 rounded-2xl p-4 text-center">
+        <p class="text-emerald-200 text-sm">💡 Antes de <em>"Quem vai fazer?"</em> pergunte <strong class="text-white">"Deve ser feito?"</strong></p>
+      </div>
+      ${cBtn('Iniciar Filtro →','go(1)','emerald','shadow-lg shadow-emerald-950')}
+    </div>`);
+  }
+  function renderDev1(el) {
+    if (S.devQ1===null)             { devQ1(el); return; }
+    if (S.devQ1===false)            { devBacklog(el); return; }
+    if (S.devQ2===null)             { devQ2(el); return; }
+    if (S.devQ2===false)            { devBacklog(el); return; }
+    devOk(el);
+  }
+  function devQ1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🎯','emerald','Fase 1 · 1 de 2','Filtro de Viabilidade','Avalie se a ideia merece se tornar um projeto.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">Esta ideia resolve um <span class="text-emerald-400 font-extrabold">problema real</span> ou é apenas um "desejo" momentâneo?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('✅&nbsp;&nbsp;Resolve um problema real','devSQ1(true)','emerald')}
+        ${cBtn('💭&nbsp;&nbsp;É um desejo momentâneo','devSQ1(false)','gray')}
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function devSQ1(v) { S.devQ1=v; render(); }
+  function devQ2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🎯','emerald','Fase 1 · 2 de 2','Filtro de Viabilidade','Verifique o alinhamento estratégico.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">Ela contribui para os objetivos da <span class="text-emerald-400 font-extrabold">MEM Events</span> ou para o seu <span class="text-emerald-400 font-extrabold">Ecossistema Tecnológico</span>?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('✅&nbsp;&nbsp;Sim, contribui diretamente','devSQ2(true)','emerald')}
+        ${cBtn('❌&nbsp;&nbsp;Não se alinha aos objetivos','devSQ2(false)','gray')}
+      </div>${bBtn('devBQ1()')}
+    </div>`);
+  }
+  function devSQ2(v) { S.devQ2=v; if(v) go(2); else render(); }
+  function devBQ1() { S.devQ1=null; render(); }
+  function devBacklog(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-gray-800 border-2 border-gray-600 rounded-2xl p-6 text-center">
+        <div class="text-5xl mb-3 leading-none">📦</div>
+        <div class="text-gray-400 text-xs font-semibold uppercase tracking-widest mb-1">Resultado da Fase 1</div>
+        <h2 class="text-white text-xl font-extrabold mb-3">Descarte ou Backlog</h2>
+        <p class="text-gray-300 text-sm leading-relaxed">Não passou pelo filtro. Recomenda-se <strong class="text-white">descartar</strong> ou mover para um <strong class="text-white">Backlog de Ideias</strong> para revisão futura.</p>
+      </div>
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4"><p class="text-gray-400 text-sm">💡 Um bom backlog protege seu tempo de ideias que ainda não estão maduras.</p></div>
+      <button onclick="devReav()" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-semibold py-4 rounded-2xl text-base transition-all active:scale-95">← Reavaliar</button>
+      ${cBtn('🔄 Avaliar nova ideia','go(0)','emerald')}
+    </div>`);
+    setProgress(25);
+  }
+  function devReav() { S.devQ1=null; S.devQ2=null; render(); }
+  function devOk(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-emerald-900/50 border-2 border-emerald-500 rounded-2xl p-6 pulse-green text-center">
+        <div class="text-5xl mb-3 leading-none">✅</div>
+        <div class="text-emerald-400 text-xs font-semibold uppercase tracking-widest mb-1">Fase 1 Aprovada</div>
+        <h2 class="text-white text-xl font-extrabold mb-3">Ideia Viável</h2>
+        <p class="text-emerald-200 text-sm">A ideia resolve um problema real e está alinhada aos objetivos estratégicos.</p>
+      </div>
+      ${cBtn('Continuar para Fase 2 →','go(2)','emerald')}${bBtn('devBQ2()')}
+    </div>`);
+    setProgress(25);
+  }
+  function devBQ2() { S.devQ2=null; render(); }
+  function renderDev2(el) {
+    if (S.devComplexity!==null) { devCxResult(el); return; }
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('📋','blue','Fase 2','Escopo e Recursos','Avalie a complexidade para determinar o nível de envolvimento necessário.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Qual é o nível de <span class="text-blue-400 font-extrabold">complexidade técnica</span>?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <button onclick="devSCx('high')" class="w-full bg-blue-800 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">🧠 Alta Complexidade Técnica</div>
+          <div class="text-blue-300 text-xs font-normal">Exige arquitetura específica (ex: Laravel / MariaDB)</div>
+        </button>
+        <button onclick="devSCx('low')" class="w-full bg-teal-800 hover:bg-teal-700 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">⚙️ Baixa Complexidade / Operacional</div>
+          <div class="text-teal-300 text-xs font-normal">Processo, conteúdo ou logística sem alta exigência técnica</div>
+        </button>
+      </div>${bBtn('go(1)')}
+    </div>`);
+  }
+  function devSCx(v) { S.devComplexity=v; render(); }
+  function devCxResult(el) {
+    const high = S.devComplexity==='high';
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-${high?'blue':'teal'}-900/50 border-2 border-${high?'blue':'teal'}-500 rounded-2xl p-5 text-center">
+        <div class="text-4xl mb-3 leading-none">${high?'🧠':'⚙️'}</div>
+        <div class="text-${high?'blue':'teal'}-400 text-xs font-semibold uppercase tracking-widest mb-1">${high?'Alta Complexidade':'Baixa Complexidade'}</div>
+        <h3 class="text-white font-extrabold text-lg mb-3">${high?'Envolvimento Técnico Necessário':'Candidato à Delegação'}</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">${high
+          ?'Exige seu conhecimento específico. <strong class="text-white">Você precisa estar envolvido no design inicial</strong> e na arquitetura.'
+          :'Projeto operacional de baixa complexidade. <strong class="text-white">Candidato ideal para delegação</strong> a um assistente ou terceiro qualificado.'}</p>
+      </div>
+      ${pBtn('Definir Administrador →','go(3)')}${bBtn('devBCx()')}
+    </div>`);
+  }
+  function devBCx() { S.devComplexity=null; render(); }
+  function renderDev3(el) {
+    if (S.devScenario!==null) { devSceResult(el); return; }
+    const sc = [
+      ['🎨','Branding, Eventos ou Espaço Físico','Envolve comunicação visual, realização de eventos ou uso de espaço físico.'],
+      ['💻','Melhoria Técnica no Ecossistema','Uma melhoria ou nova feature nos sistemas já existentes.'],
+      ['📋','Burocracia, Compras ou Logística','Processos administrativos, aquisições ou operações físicas.'],
+      ['🤝','Favor ou Demanda de Terceiro','Ideia que veio de outra pessoa e beneficia principalmente ela.'],
+    ];
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🏗️','violet','Fase 3','Matriz de Administração','Selecione o cenário que melhor descreve esta ideia.')}
+      <div class="flex flex-col gap-3">
+        ${sc.map(([ic,t,d],i)=>`
+          <button onclick="devSSce(${i})" class="w-full bg-gray-800 hover:bg-violet-950 border-2 border-gray-700 hover:border-violet-500 rounded-2xl p-4 text-left transition-all active:scale-95">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl leading-none flex-shrink-0">${ic}</span>
+              <div><div class="text-white font-bold text-sm mb-1">${t}</div><div class="text-gray-400 text-xs leading-relaxed">${d}</div></div>
+            </div>
+          </button>`).join('')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function devSSce(i) { S.devScenario=i; render(); }
+  function devSceResult(el) {
+    const R = [
+      {ic:'🎨',cl:'pink', admin:'Gestor da MEM Events',         role:'Consultor de Design / Aprovação', body:'O gestor da MEM Events assume a execução. Você participa apenas como consultor de design e responsável pela aprovação final.'},
+      {ic:'💻',cl:'blue', admin:'Você (KBR)',                   role:'Arquiteto e Desenvolvedor',       body:'A responsabilidade técnica é sua. Defina o escopo, a arquitetura e os critérios de "pronto" antes de começar.'},
+      {ic:'📋',cl:'amber',admin:'Terceiro / Assistente / Admin',role:'Você define apenas o orçamento',  body:'Delegue para um terceiro. Seu papel é definir o orçamento e os critérios de resultado.'},
+      {ic:'🚫',cl:'red',  admin:'O próprio Terceiro',           role:'Bloqueio total — sem envolvimento',body:'Aplique bloqueio total. Oriente o terceiro a resolver diretamente, sem intermediação sua.'},
+    ];
+    const r = R[S.devScenario];
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-${r.cl}-900/50 border-2 border-${r.cl}-500 rounded-2xl p-5 text-center">
+        <div class="text-5xl mb-3 leading-none">${r.ic}</div>
+        <div class="text-${r.cl}-400 text-xs font-semibold uppercase tracking-widest mb-1">Administrador Sugerido</div>
+        <h3 class="text-white font-extrabold text-xl mb-1">${r.admin}</h3>
+        <div class="text-${r.cl}-300 text-sm font-semibold mb-3">Papel do KBR: ${r.role}</div>
+        <p class="text-gray-300 text-sm leading-relaxed">${r.body}</p>
+      </div>
+      ${pBtn('Ver Protocolo de Proteção →','go(4)')}${bBtn('devBSce()')}
+    </div>`);
+    setProgress(87.5);
+  }
+  function devBSce() { S.devScenario=null; render(); }
+  function renderDev4(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🔒','violet','Fase 4','Protocolo de Proteção','Aplique estas regras ao aceitar qualquer projeto.')}
+      <div class="flex flex-col gap-3">
+        ${[['1','amber','Regra do Dono Único','Todo projeto novo precisa de um administrador nomeado. Se ninguém puder administrar, o projeto <strong class="text-white">não começa</strong>.'],
+           ['2','blue','Definição de "Pronto" (DoD)','Antes de começar, defina exatamente quando a tarefa termina. Isso evita o <strong class="text-white">"projeto zumbi"</strong> que nunca acaba.'],
+           ['3','green','Controle de Fronteira','Se delegou, <strong class="text-white">não microgerencie</strong>. Deixe o administrador aprender com a responsabilidade.']
+          ].map(([n,c,t,d])=>`
+          <div class="bg-gray-800 border border-${c}-900 rounded-2xl p-4">
+            <div class="flex items-center gap-3 mb-2">
+              <div class="bg-${c}-900 text-${c}-300 font-extrabold text-sm rounded-lg w-8 h-8 flex items-center justify-center flex-shrink-0">${n}</div>
+              <div class="text-white font-bold text-sm">${t}</div>
+            </div>
+            <p class="text-gray-300 text-sm leading-relaxed pl-11">${d}</p>
+          </div>`).join('')}
+      </div>
+      <div class="bg-yellow-950 border border-yellow-700 rounded-2xl p-4">
+        <div class="text-yellow-400 text-xs font-semibold uppercase tracking-widest mb-2">💡 Dica de Ouro</div>
+        <p class="text-yellow-300 text-sm font-bold italic leading-relaxed">"A ideia é ótima. Quem você sugere para administrar a execução? Se encontrarmos um dono, eu avalio a parte técnica."</p>
+      </div>
+      ${cBtn('🔄 Avaliar nova ideia','go(0)','emerald','shadow-lg shadow-emerald-950')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── RELACIONAMENTOS ───────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderRel(el) {
+    [renderReli,renderRel1,renderRel2,renderRel3,renderRel4][S.phase]?.(el);
+  }
+  function renderReli(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">💞</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-rose-400 font-semibold mb-4">de Relacionamentos</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para tomar decisões conscientes sobre pessoas e vínculos, protegendo sua energia.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['🌡️','Fase 1','Termômetro Emocional'],['⚖️','Fase 2','Custo-Benefício'],['🔍','Fase 3','Análise de Padrão'],['🎯','Fase 4','Plano de Ação']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-rose-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-rose-950 border border-rose-700 rounded-2xl p-4 text-center">
+        <p class="text-rose-200 text-sm">💡 Você não pode mudar o comportamento alheio — só <strong class="text-white">como você responde a ele</strong>.</p>
+      </div>
+      ${cBtn('Iniciar Avaliação →','go(1)','rose','shadow-lg')}
+    </div>`);
+  }
+  function renderRel1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🌡️','rose','Fase 1','Termômetro Emocional','Decisões tomadas em estado emocional alterado raramente são boas decisões.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">Você está em um estado emocional <span class="text-rose-400 font-extrabold">estável</span> para lidar com isso agora?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('😤&nbsp;&nbsp;Não, estou ativado(a) emocionalmente','relAct()','red')}
+        ${cBtn('😌&nbsp;&nbsp;Sim, estou estável e centrado(a)','go(2)','green')}
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function relAct() {
+    alertScreen('pulse-red','🌊','rose','Pausa Necessária','Aguarde Antes de Agir',
+      'Emoções intensas distorcem a percepção. Respire, afaste-se da situação por algumas horas e retorne quando se sentir mais centrado(a).',
+      'go(2)','Continuar análise agora →','go(1)');
+    setProgress(12.5);
+  }
+  function renderRel2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('⚖️','rose','Fase 2','Custo-Benefício','Marque os pontos que se aplicam a este relacionamento.')}
+      <div class="flex flex-col gap-3">
+        ${checkItem('rel',0,'🔋','Drena minha energia regularmente','Esta relação me deixa esgotado(a) com frequência.')}
+        ${checkItem('rel',1,'⏳','Invisto muito mais do que recebo','O desequilíbrio de esforço é constante e notório.')}
+        ${checkItem('rel',2,'💔','Compromete minha autoestima','Saio das interações me sentindo pior sobre mim mesmo(a).')}
+        ${checkItem('rel',3,'🔄','Minha vida gira em torno dela','Sinto que seus problemas dominam meu tempo e atenção.')}
+      </div>
+      ${pBtn('Analisar →','rel2go()')}${bBtn('go(1)')}
+    </div>`);
+    initUI('rel');
+  }
+  function rel2go() {
+    if (!S.relCosts.some(Boolean)) {
+      H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+        <div class="bg-green-900/50 border-2 border-green-500 rounded-2xl p-6 pulse-green text-center">
+          <div class="text-5xl mb-3 leading-none">💚</div>
+          <div class="text-green-400 text-xs font-semibold uppercase tracking-widest mb-1">Resultado</div>
+          <h2 class="text-white text-2xl font-extrabold mb-3">Relação com Balanço Positivo</h2>
+          <p class="text-green-200 text-sm leading-relaxed">Nenhum sinal de alerta identificado. Este relacionamento parece saudável e equilibrado.</p>
+        </div>
+        <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4"><p class="text-gray-300 text-sm">💡 Continue investindo nesta relação com presença e gratidão.</p></div>
+        ${pBtn('🔄 Nova avaliação','go(0)')}
+      </div>`);
+      setProgress(100); return;
+    }
+    go(3);
+  }
+  function renderRel3(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🔍','rose','Fase 3','Análise de Padrão','Identificar se é padrão ou evento isolado muda completamente a resposta adequada.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">Este comportamento problemático é um <span class="text-rose-400 font-extrabold">padrão recorrente</span> ou um evento isolado?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('🔁&nbsp;&nbsp;Padrão recorrente (acontece sempre)',"relPat('recurring')",'red')}
+        ${cBtn('1️⃣&nbsp;&nbsp;Evento isolado (primeira ou segunda vez)',"relPat('isolated')",'amber')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function relPat(p) {
+    S.relPattern = p;
+    const rec = p==='recurring';
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-${rec?'red':'amber'}-900/50 border-2 border-${rec?'red':'amber'}-500 rounded-2xl p-5 text-center">
+        <div class="text-4xl mb-3 leading-none">${rec?'🔁':'1️⃣'}</div>
+        <h3 class="text-white font-extrabold text-lg mb-2">${rec?'Padrão Recorrente':'Evento Isolado'}</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">${rec
+          ?'Este comportamento se repetirá sem uma mudança estrutural. Uma conversa com limites claros é essencial. Se não houver mudança, as opções mais firmes são necessárias.'
+          :'Todos erramos. Um evento isolado merece uma conversa aberta e generosa antes de tomar decisões mais drásticas.'}</p>
+      </div>
+      ${pBtn('Ver Plano de Ação →','go(4)')}${bBtn('go(3)')}
+    </div>`);
+    setProgress(87.5);
+  }
+  function renderRel4(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🎯','rose','Fase 4','Plano de Ação','Escolha a ação mais adequada para o contexto identificado.')}
+      <div class="flex flex-col gap-3">
+        ${verdictCard('1','blue','Conversa com Limites Claros','"Preciso conversar sobre como certas situações me afetam. Vou expressá-lo com calma e definir o que posso aceitar."','Use como primeiro passo em qualquer cenário.')}
+        ${verdictCard('2','amber','Distância Temporária','"Vou me afastar por um período para me reenergizar e avaliar a situação com mais clareza."','Use quando o desgaste emocional está alto.')}
+        ${verdictCard('3','violet','Redefinição da Relação','"Vou mudar o papel desta pessoa na minha vida — de íntima para distante, sem drama ou explicações."','Use quando a conversa não gerou mudança.')}
+        ${verdictCard('4','red','Encerramento','"Esta relação está causando mais dano do que bem. É hora de encerrar com respeito e firmeza."','Use quando o padrão é crônico e sem perspectiva de mudança.')}
+      </div>
+      ${cBtn('🔄 Nova avaliação','go(0)','rose')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── SAÚDE ─────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderSau(el) {
+    [renderSaui,renderSau1,renderSau2,renderSau3,renderSau4][S.phase]?.(el);
+  }
+  function renderSaui(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">🏥</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-teal-400 font-semibold mb-4">de Saúde</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para avaliar sintomas e tomar as decisões certas sobre cuidado e busca de ajuda profissional.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['🚨','Fase 1','Triagem de Urgência'],['🌿','Fase 2','Fatores de Estilo de Vida'],['📅','Fase 3','Duração e Intensidade'],['💊','Fase 4','Plano de Cuidado']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-teal-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-teal-950 border border-teal-700 rounded-2xl p-4 text-center">
+        <p class="text-teal-200 text-sm">⚕️ Este guia <strong class="text-white">não substitui</strong> o diagnóstico de um profissional de saúde.</p>
+      </div>
+      ${cBtn('Iniciar Avaliação →','go(1)','teal','shadow-lg')}
+    </div>`);
+  }
+  function renderSau1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🚨','red','Fase 1','Triagem de Urgência','Marque se você possui algum dos sinais de alerta abaixo. Qualquer um deles exige atenção imediata.')}
+      <div class="flex flex-col gap-3">
+        ${checkItem('ss',0,'🫀','Dor no peito, falta de ar ou batimento irregular','Sintomas súbitos sem causa aparente.')}
+        ${checkItem('ss',1,'🩸','Sangramento intenso que não para','Hemorragia ou ferimento grave.')}
+        ${checkItem('ss',2,'🧠','Confusão mental, desmaio ou fraqueza súbita em membros','Especialmente assimétrica (um lado do corpo).')}
+        ${checkItem('ss',3,'🌡️','Febre acima de 39°C persistente em adulto','Por mais de 24 horas sem melhora.')}
+      </div>
+      ${pBtn('Verificar →','sau1go()')}${bBtn('go(0)')}
+    </div>`);
+    initUI('ss');
+  }
+  function sau1go() {
+    if (S.sauSymp.some(Boolean)) {
+      H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+        <div class="bg-red-900/50 border-2 border-red-500 rounded-2xl p-5 pulse-red text-center">
+          <div class="text-5xl mb-3 leading-none">🚑</div>
+          <div class="text-red-400 text-xs font-semibold uppercase tracking-widest mb-1">Atenção Urgente</div>
+          <h2 class="text-white text-2xl font-extrabold mb-3">PROCURE AJUDA IMEDIATA</h2>
+          <p class="text-red-200 text-sm leading-relaxed mb-4">Você identificou sinais que podem indicar uma condição grave. <strong class="text-white">Não espere melhorar sozinho(a).</strong></p>
+          <div class="bg-gray-950/60 rounded-xl p-4">
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="text-center"><div class="text-2xl mb-1">📞</div><div class="text-white font-bold">SAMU</div><div class="text-red-300">192</div></div>
+              <div class="text-center"><div class="text-2xl mb-1">🏥</div><div class="text-white font-bold">Bombeiros</div><div class="text-red-300">193</div></div>
+            </div>
+          </div>
+        </div>
+        ${bBtn('go(1)')}
+      </div>`);
+      setProgress(25); return;
+    }
+    go(2);
+  }
+  function renderSau2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🌿','teal','Fase 2','Fatores de Estilo de Vida','Identifique fatores que podem estar contribuindo para seu estado.')}
+      <div class="flex flex-col gap-3">
+        ${checkItem('sl',0,'😴','Sono irregular ou insuficiente','Menos de 7h por noite ou acordar muito cansado(a).')}
+        ${checkItem('sl',1,'🍔','Alimentação desbalanceada recentemente','Excesso de ultraprocessados, pouca água ou refeições puladas.')}
+        ${checkItem('sl',2,'😰','Nível de estresse elevado','Tensão constante, sobrecarga mental ou emocional.')}
+        ${checkItem('sl',3,'🏃','Sedentarismo ou excesso de esforço físico','Sem exercício regular ou treino intenso sem recuperação.')}
+      </div>
+      ${pBtn('Continuar →','go(3)')}${bBtn('go(1)')}
+    </div>`);
+    initUI('sl');
+  }
+  function renderSau3(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('📅','teal','Fase 3','Duração e Intensidade','O tempo de duração é um fator crítico para o encaminhamento correto.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">Há quanto tempo você está com este sintoma ou condição?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('⚡&nbsp;&nbsp;Menos de 3 dias (agudo, recente)',"S.sauDuration='short';go(4)",'green')}
+        ${cBtn('📅&nbsp;&nbsp;Mais de 3 dias ou recorrente',"S.sauDuration='long';go(4)",'amber')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function renderSau4(el) {
+    const hasLife = S.sauLife.some(Boolean);
+    const isLong  = S.sauDuration==='long';
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('💊','teal','Fase 4','Plano de Cuidado','Com base na sua avaliação, estas são as ações recomendadas.')}
+      ${isLong ? `<div class="bg-amber-950 border border-amber-700 rounded-2xl p-3 text-center"><p class="text-amber-300 text-sm">⚠️ Sintoma prolongado — dê <strong class="text-white">prioridade à consulta médica</strong>.</p></div>` : ''}
+      <div class="flex flex-col gap-3">
+        ${verdictCard('1','teal','Autocuidado Imediato','"Vou priorizar descanso, hidratação adequada e alimentação leve enquanto monitoro a evolução."','Para sintomas leves e recentes.')}
+        ${hasLife ? verdictCard('2','green','Mudança de Hábitos','"Vou atacar os fatores de estilo de vida identificados: ajustar o sono, a alimentação e o nível de estresse."','Para sintomas com causa de estilo de vida identificada.') : ''}
+        ${verdictCard('3','blue','Consulta Médica Agendada','"Vou agendar uma consulta nos próximos dias para avaliação profissional."','Para sintomas que persistem ou preocupam.')}
+        ${isLong ? verdictCard('4','red','Pronto-Socorro / UPA','"O sintoma é prolongado o suficiente para justificar atendimento urgente."','Para sintomas com mais de 3 dias sem melhora.') : ''}
+      </div>
+      ${cBtn('🔄 Nova avaliação','go(0)','teal')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── ESTÉTICA ──────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderEst(el) {
+    [renderEsti,renderEst1,renderEst2,renderEst3,renderEst4][S.phase]?.(el);
+  }
+  function renderEsti(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">✨</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-fuchsia-400 font-semibold mb-4">de Estética</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para tomar decisões conscientes sobre imagem, aparência e procedimentos estéticos.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['💭','Fase 1','Origem da Decisão'],['⚠️','Fase 2','Análise de Risco'],['🔄','Fase 3','Reversibilidade'],['📋','Fase 4','Checklist Final']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-fuchsia-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-fuchsia-950 border border-fuchsia-700 rounded-2xl p-4 text-center">
+        <p class="text-fuchsia-200 text-sm">💡 A melhor estética é a que nasce do <strong class="text-white">autoconhecimento</strong>, não da comparação.</p>
+      </div>
+      ${cBtn('Iniciar Avaliação →','go(1)','fuchsia','shadow-lg')}
+    </div>`);
+  }
+  function renderEst1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('💭','fuchsia','Fase 1','Origem da Decisão','O ponto de partida de uma decisão define se ela vai te fortalecer ou enfraquecer.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold leading-snug">O que está <span class="text-fuchsia-400 font-extrabold">motivando</span> esta decisão estética?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('💪&nbsp;&nbsp;Quero me sentir melhor comigo mesmo(a)',"S.estMotiv='self';go(2)",'fuchsia')}
+        ${cBtn('👀&nbsp;&nbsp;Pressão, comparação ou expectativa alheia','estPressure()','gray')}
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function estPressure() {
+    alertScreen('pulse-amber','🪞','fuchsia','Momento de Reflexão','Espere Antes de Decidir',
+      'Decisões estéticas motivadas por pressão externa raramente geram satisfação duradoura. Reserve um tempo para perguntar: <em class="text-white">o que eu realmente quero?</em>',
+      "S.estMotiv='pressure';go(2)",'Continuar mesmo assim →','go(1)');
+    setProgress(12.5);
+  }
+  function renderEst2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('⚠️','fuchsia','Fase 2','Análise de Risco','O risco e o custo envolvidos determinam o nível de cuidado necessário.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Como você classifica esta mudança?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <button onclick="S.estRisk='low';go(3)" class="w-full bg-green-700 hover:bg-green-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">💚 Baixo Risco</div>
+          <div class="text-green-300 text-xs font-normal">Corte de cabelo, maquiagem, roupas, acessórios</div>
+        </button>
+        <button onclick="S.estRisk='high';go(3)" class="w-full bg-red-700 hover:bg-red-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">🔴 Alto Risco / Alto Custo</div>
+          <div class="text-red-300 text-xs font-normal">Procedimento estético, cirurgia, tatuagem grande, micropigmentação</div>
+        </button>
+      </div>${bBtn('go(1)')}
+    </div>`);
+  }
+  function renderEst3(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🔄','fuchsia','Fase 3','Reversibilidade','Mudanças irreversíveis exigem um padrão de decisão completamente diferente.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Esta mudança pode ser <span class="text-fuchsia-400 font-extrabold">desfeita</span> facilmente?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('♻️&nbsp;&nbsp;Sim, é reversível (cabelo cresce, tatuagem remove...)',"S.estReversible=true;go(4)",'green')}
+        ${cBtn('⚠️&nbsp;&nbsp;Não, é permanente ou muito difícil de reverter',"S.estReversible=false;go(4)",'red')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function renderEst4(el) {
+    const high = S.estRisk==='high';
+    const irrev = S.estReversible===false;
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('📋','fuchsia','Fase 4','Checklist Final','Aplique estes filtros antes de confirmar sua decisão.')}
+      ${irrev?`<div class="bg-red-950 border border-red-700 rounded-2xl p-3 text-center"><p class="text-red-300 text-sm">⚠️ Mudança irreversível — aplique <strong class="text-white">todos os itens abaixo</strong>.</p></div>`:''}
+      <div class="flex flex-col gap-3">
+        ${[
+          ['🔍','Pesquisa Profunda','Pesquisei profissionais / produtos com avaliações reais e portfolio verificado.'],
+          irrev?['📅',`Período de Reflexão (${high?'30':'7'} dias)`,`Confirmei que quero isso após ${high?'30':'7'} dias da primeira ideia.`]:'',
+          ['💰','Orçamento Real','O custo total (incluindo manutenção futura) está dentro do meu orçamento.'],
+          high?['🧪','Versão de Teste','Existe uma versão temporária ou menos invasiva que posso testar primeiro?']:'',
+        ].filter(Boolean).map(([ic,t,d])=>`
+          <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4">
+            <div class="flex items-start gap-3">
+              <span class="text-xl leading-none flex-shrink-0 mt-0.5">${ic}</span>
+              <div><div class="text-white font-semibold text-sm mb-1">${t}</div><div class="text-gray-400 text-xs leading-relaxed">${d}</div></div>
+            </div>
+          </div>`).join('')}
+      </div>
+      ${cBtn('🔄 Nova avaliação','go(0)','fuchsia')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── ESPÍRITO ──────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderEsp(el) {
+    [renderEspi,renderEsp1,renderEsp2,renderEsp3,renderEsp4][S.phase]?.(el);
+  }
+  function renderEspi(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">🔮</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-violet-400 font-semibold mb-4">do Espírito</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para identificar seu estado interior, mapear a origem e encontrar práticas de reequilíbrio.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['🌡️','Fase 1','Estado Interno'],['🔍','Fase 2','Mapeando a Origem'],['🎛️','Fase 3','Nível de Controle'],['🌱','Fase 4','Práticas']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-violet-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-violet-950 border border-violet-700 rounded-2xl p-4 text-center">
+        <p class="text-violet-200 text-sm">💡 Você não pode cuidar do que não consegue <strong class="text-white">nomear</strong>.</p>
+      </div>
+      ${cBtn('Iniciar Avaliação →','go(1)','violet','shadow-lg')}
+    </div>`);
+  }
+  function renderEsp1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🌡️','violet','Fase 1','Estado Interno','Seja honesto(a). Não há resposta certa ou errada aqui.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Como você descreveria seu <span class="text-violet-400 font-extrabold">estado interior</span> nos últimos dias?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${[['😮‍💨','depleted','Esgotado(a)','Sem energia para quase nada. Cada tarefa parece pesada.'],
+           ['😰','anxious','Ansioso(a)','Pensamentos acelerados, inquietação, dificuldade de pausar.'],
+           ['😶','empty','Vazio(a)','Sem propósito ou motivação clara. Apatia generalizada.'],
+           ['🌱','growth','Em busca','Bem, mas querendo crescer e se aprofundar.'],
+          ].map(([ic,v,t,d])=>`
+          <button onclick="S.espState='${v}';go(2)" class="w-full bg-gray-800 hover:bg-violet-950 border-2 border-gray-700 hover:border-violet-500 rounded-2xl p-4 text-left transition-all active:scale-95">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl leading-none flex-shrink-0 mt-0.5">${ic}</span>
+              <div><div class="text-white font-bold text-sm mb-1">${t}</div><div class="text-gray-400 text-xs leading-relaxed">${d}</div></div>
+            </div>
+          </button>`).join('')}
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function renderEsp2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🔍','violet','Fase 2','Mapeando a Origem','Entender a origem é essencial para escolher a resposta certa.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Você identifica de onde vem seu estado atual?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <button onclick="S.espOrigin='external';go(3)" class="w-full bg-gray-800 hover:bg-violet-950 border-2 border-gray-700 hover:border-violet-500 rounded-2xl p-4 text-left transition-all active:scale-95">
+          <div class="flex items-start gap-3"><span class="text-2xl leading-none flex-shrink-0">🌎</span>
+            <div><div class="text-white font-bold text-sm mb-1">Fatores Externos</div><div class="text-gray-400 text-xs leading-relaxed">Pessoas, ambiente, eventos ou situações fora de você.</div></div>
+          </div>
+        </button>
+        <button onclick="S.espOrigin='internal';go(3)" class="w-full bg-gray-800 hover:bg-violet-950 border-2 border-gray-700 hover:border-violet-500 rounded-2xl p-4 text-left transition-all active:scale-95">
+          <div class="flex items-start gap-3"><span class="text-2xl leading-none flex-shrink-0">🧠</span>
+            <div><div class="text-white font-bold text-sm mb-1">Padrões Internos</div><div class="text-gray-400 text-xs leading-relaxed">Pensamentos, crenças, hábitos ou padrões que vêm de dentro.</div></div>
+          </div>
+        </button>
+      </div>${bBtn('go(1)')}
+    </div>`);
+  }
+  function renderEsp3(el) {
+    if (S.espOrigin==='internal') {
+      H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+        ${phaseHdr('🧠','violet','Fase 3','Padrões Internos','A mudança está em suas mãos — e isso é um poder, não um fardo.')}
+        <div class="bg-violet-900/50 border-2 border-violet-500 rounded-2xl p-5 text-center">
+          <div class="text-4xl mb-3 leading-none">🔑</div>
+          <h3 class="text-white font-extrabold text-lg mb-2">A Resposta Está em Você</h3>
+          <p class="text-gray-300 text-sm leading-relaxed">Os padrões internos podem ser observados, questionados e transformados. Práticas consistentes de autoconsciência são o caminho.</p>
+        </div>
+        ${pBtn('Ver Práticas Recomendadas →','go(4)')}${bBtn('go(2)')}
+      </div>`);
+      return;
+    }
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🎛️','violet','Fase 3','Nível de Controle','Saber o que você pode mudar evita o desgaste de lutar contra o incontrolável.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Você tem controle real sobre esses <span class="text-violet-400 font-extrabold">fatores externos</span>?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('⚡&nbsp;&nbsp;Sim, posso agir e mudar essa situação',"S.espControl=true;go(4)",'violet')}
+        ${cBtn('🌊&nbsp;&nbsp;Não ou parcialmente — está fora do meu controle',"S.espControl=false;go(4)",'gray')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function renderEsp4(el) {
+    const st = S.espState;
+    const ext = S.espOrigin==='external';
+    const ctrl = S.espControl;
+    const map = {
+      depleted: ext&&ctrl?  [['🚧','Estabelecer Limites','Identifique quais pessoas ou situações drenaram mais sua energia e estabeleça limites claros para cada uma.'],['😴','Descanso Ativo','Inclua pelo menos uma atividade restauradora diária: caminhada, natureza, silêncio ou hobbies sem obrigação.'],['📵','Pausa Digital','Desconecte-se de notícias e redes sociais por 24-48h para reduzir a sobrecarga de estímulos.']]
+              : ext&&!ctrl? [['🌊','Prática de Aceitação','O que não pode ser mudado pode ser aceito. Pratique observar sem resistir — isso não é passividade, é sabedoria.'],['🛡️','Criar Distância Psicológica','Reduza a exposição ao fator estressor: limite o contato, mude o ambiente, crie rituais de descompressão.'],['🤝','Buscar Suporte','Fale com alguém de confiança ou um profissional. O peso se divide quando é compartilhado.']]
+              : /* internal */ [['😴','Higiene do Sono','Estabeleça horários fixos para dormir e acordar. O cansaço crônico amplifica todos os problemas.'],['🥗','Nutrição e Movimento','Revise sua alimentação e inclua alguma forma de movimento físico — ambos têm impacto direto no estado emocional.'],['📓','Diário Reflexivo','Escreva 5 minutos por dia o que está sentindo, pensando e o que deseja. A clareza vem com a expressão.']],
+      anxious:  [['🫁','Respiração 4-7-8','Inspire por 4s, segure por 7s, expire por 8s. Repita 4 vezes. Ativa o sistema nervoso parassimpático.'],['📵','Redução de Estímulos','Limite o consumo de notícias, redes sociais e ambientes barulhentos por 48h.'],['✍️','Escrita Expressiva','Escreva seus medos e preocupações em papel. Tirar do loop mental reduz a intensidade da ansiedade.']],
+      empty:    [['🎯','Exploração de Propósito','Pergunte-se: o que me fazia sentir vivo(a) há 5 anos? Comece pequeno com uma atividade que esqueceu.'],['👥','Conexão Social Intencional','Marque um encontro real com alguém que você admira. A energia se regenera em conexão.'],['🌱','Projeto Pequeno e Tangível','Comece um projeto de curto prazo com resultado visível: planta, receita, texto, desenho. Criar devolve o senso de propósito.']],
+      growth:   [['📚','Leitura ou Curso Intencional','Escolha uma obra ou curso que desafia suas ideias atuais e expande sua visão de mundo.'],['🧘','Prática Contemplativa','Meditação, oração, escrita filosófica — reserve 15 minutos diários para uma prática que aprofunde a autoconsciência.'],['🤝','Mentoría ou Troca','Encontre alguém mais experiente na área que deseja crescer, ou ofereça o que você já sabe a quem está começando.']],
+    };
+    const pracs = map[st] || map.growth;
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🌱','violet','Fase 4','Práticas Recomendadas','Baseadas no seu estado e origem identificados.')}
+      <div class="flex flex-col gap-3">
+        ${pracs.map(([ic,t,d],i)=>`
+          <div class="bg-gray-800 border border-violet-900 rounded-2xl p-4">
+            <div class="flex items-center gap-3 mb-2">
+              <div class="bg-violet-900 text-violet-300 font-extrabold text-sm rounded-lg w-8 h-8 flex items-center justify-center flex-shrink-0">${i+1}</div>
+              <div class="text-white font-bold text-sm">${ic} ${t}</div>
+            </div>
+            <p class="text-gray-300 text-sm leading-relaxed pl-11">${d}</p>
+          </div>`).join('')}
+      </div>
+      ${cBtn('🔄 Nova avaliação','go(0)','violet')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── FINANCEIRO ────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderFin(el) {
+    [renderFini,renderFin1,renderFin2,renderFin3,renderFin4][S.phase]?.(el);
+  }
+  function renderFini(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">💰</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-amber-400 font-semibold mb-4">Financeiro</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para avaliar decisões de gasto e investimento com clareza e sem impulsividade.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['🏷️','Fase 1','Classificação'],['📊','Fase 2','Impacto Orçamentário'],['🎯','Fase 3','Alinhamento de Metas'],['⚖️','Fase 4','Veredito Financeiro']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-amber-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-amber-950 border border-amber-700 rounded-2xl p-4 text-center">
+        <p class="text-amber-200 text-sm">💡 A diferença entre rico e endividado é simples: um decide <strong class="text-white">com critério</strong>, o outro com emoção.</p>
+      </div>
+      ${cBtn('Iniciar Avaliação →','go(1)','amber','shadow-lg')}
+    </div>`);
+  }
+  function renderFin1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🏷️','amber','Fase 1','Classificação','O tipo de decisão define o filtro mais adequado a aplicar.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Esta decisão financeira é:</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <button onclick="S.finType='emergency';go(2)" class="w-full bg-red-700 hover:bg-red-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">🆘 Uma emergência necessária</div><div class="text-red-300 text-xs">Saúde, conserto urgente, obrigação impostergável</div>
+        </button>
+        <button onclick="S.finType='investment';go(2)" class="w-full bg-green-700 hover:bg-green-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">📈 Um investimento ou bem durável</div><div class="text-green-300 text-xs">Curso, equipamento, ativo com retorno esperado</div>
+        </button>
+        <button onclick="fin1desire()" class="w-full bg-amber-700 hover:bg-amber-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-95 text-left px-5">
+          <div class="font-bold mb-0.5">💳 Um desejo ou compra por impulso</div><div class="text-amber-300 text-xs">Algo que quero, mas não é estritamente necessário</div>
+        </button>
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function fin1desire() {
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-amber-900/50 border-2 border-amber-500 rounded-2xl p-5 pulse-amber text-center">
+        <div class="text-5xl mb-3 leading-none">⏳</div>
+        <div class="text-amber-400 text-xs font-semibold uppercase tracking-widest mb-1">Regra dos 3 Dias</div>
+        <h2 class="text-white text-2xl font-extrabold mb-3">Espere Antes de Comprar</h2>
+        <p class="text-amber-200 text-sm leading-relaxed">Para compras por desejo, espere <strong class="text-white">3 dias</strong>. Se ainda quiser e o orçamento permitir, compre sem culpa. Se o desejo sumiu — você economizou.</p>
+      </div>
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4"><p class="text-gray-300 text-sm">💡 Compras impulsivas são 80% satisfação imediata e 20% arrependimento duradouro.</p></div>
+      ${pBtn('Continuar a análise mesmo assim →','finGoP2()')}${bBtn('go(1)')}
+    </div>`);
+    setProgress(12.5);
+  }
+  function finGoP2() { S.finType='desire'; go(2); }
+  function renderFin2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('📊','amber','Fase 2','Impacto Orçamentário','Marque qualquer ponto que se aplica a esta decisão.')}
+      <div class="flex flex-col gap-3">
+        ${checkItem('fin',0,'💡','Compromete contas essenciais','Aluguel, água, luz, alimentação ou parcelas seriam afetados.')}
+        ${checkItem('fin',1,'💳','Exige crédito ou parcelamento longo','Precisaria de cartão, empréstimo ou mais de 3 parcelas.')}
+        ${checkItem('fin',2,'🏦','Compromete a reserva de emergência','Meu colchão de emergência seria reduzido ou zerado.')}
+        ${checkItem('fin',3,'😟','Possível arrependimento financeiro','Amanhã, se faltasse dinheiro, me arrependeria desta compra.')}
+      </div>
+      ${pBtn('Analisar →','fin2go()')}${bBtn('go(1)')}
+    </div>`);
+    initUI('fin');
+  }
+  function fin2go() {
+    if (!S.finRisks.some(Boolean)) { go(4); return; }
+    go(3);
+  }
+  function renderFin3(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🎯','amber','Fase 3','Alinhamento de Metas','Uma boa decisão financeira não precisa ser barata — precisa ser estratégica.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Esta decisão está alinhada com seus <span class="text-amber-400 font-extrabold">objetivos financeiros</span> de médio prazo?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('✅&nbsp;&nbsp;Sim, contribui para meus objetivos',"S.finAligned=true;go(4)",'green')}
+        ${cBtn('❌&nbsp;&nbsp;Não, vai contra ou posterga meus objetivos',"S.finAligned=false;go(4)",'red')}
+      </div>${bBtn('go(2)')}
+    </div>`);
+  }
+  function renderFin4(el) {
+    const risk = S.finRisks.some(Boolean);
+    const aligned = S.finAligned;
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('⚖️','amber','Fase 4','Veredito Financeiro','Com base nos seus dados, escolha a ação mais adequada.')}
+      <div class="flex flex-col gap-3">
+        ${!risk && aligned!==false ? verdictCard('1','green','Proceder com Segurança','"Os filtros foram aprovados. Esta decisão parece saudável para as minhas finanças. Vou em frente."','Use quando não há riscos e está alinhado com objetivos.') : ''}
+        ${verdictCard('2','amber','Aguardar e Pesquisar','"Vou esperar mais alguns dias, revisar meu orçamento e pesquisar melhor antes de decidir."','Use quando há dúvidas ou impacto moderado.')}
+        ${verdictCard('3','blue','Buscar Alternativa','"Vou procurar uma versão mais barata, de segunda mão, um empréstimo de alguém de confiança ou uma solução parcial."','Use quando o desejo é real mas o custo é alto.')}
+        ${risk || aligned===false ? verdictCard('4','red','Cancelar por Ora','"Os riscos identificados são altos ou a decisão não está alinhada. Vou proteger minha saúde financeira."','Use quando há riscos claros ou desalinhamento.') : ''}
+      </div>
+      ${cBtn('🔄 Nova avaliação','go(0)','amber')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ── ESTUDOS ───────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────────
+  function renderEdu(el) {
+    [renderEdui,renderEdu1,renderEdu2,renderEdu3,renderEdu4][S.phase]?.(el);
+  }
+  function renderEdui(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="text-center pt-4 pb-2">
+        <div class="text-7xl mb-4 leading-none">📚</div>
+        <h2 class="text-white text-2xl font-extrabold mb-1">Mapa de Decisão</h2>
+        <p class="text-sky-400 font-semibold mb-4">de Estudos</p>
+        <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">Guia para avaliar se um aprendizado merece seu tempo e como estruturá-lo de forma eficaz.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${[['💡','Fase 1','Verificação de Motivação'],['🎯','Fase 2','Alinhamento de Objetivos'],['🔋','Fase 3','Recursos Disponíveis'],['📐','Fase 4','Plano de Estudos']].map(([ic,f,t])=>`
+          <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div class="text-2xl mb-2 leading-none">${ic}</div>
+            <div class="text-sky-400 text-xs font-semibold mb-0.5">${f}</div>
+            <div class="text-gray-200 text-xs font-bold leading-snug">${t}</div>
+          </div>`).join('')}
+      </div>
+      <div class="bg-sky-950 border border-sky-700 rounded-2xl p-4 text-center">
+        <p class="text-sky-200 text-sm">💡 Aprendizado sem <strong class="text-white">intenção clara</strong> é entretenimento com culpa.</p>
+      </div>
+      ${cBtn('Iniciar Avaliação →','go(1)','sky','shadow-lg')}
+    </div>`);
+  }
+  function renderEdu1(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('💡','sky','Fase 1','Verificação de Motivação','Aprender por pressão ou medo gera início forte e abandono rápido.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Por que você quer aprender / estudar isto?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('🔥&nbsp;&nbsp;Interesse genuíno ou crescimento pessoal',"S.eduMotiv='genuine';go(2)",'sky')}
+        ${cBtn('😬&nbsp;&nbsp;Pressão, medo ou obrigação sem clareza','eduPressure()','gray')}
+      </div>${bBtn('go(0)')}
+    </div>`);
+  }
+  function eduPressure() {
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-sky-900/50 border-2 border-sky-500 rounded-2xl p-5 text-center">
+        <div class="text-5xl mb-3 leading-none">🤔</div>
+        <div class="text-sky-400 text-xs font-semibold uppercase tracking-widest mb-1">Momento de Reflexão</div>
+        <h2 class="text-white text-xl font-extrabold mb-3">Por Que Realmente?</h2>
+        <p class="text-sky-200 text-sm leading-relaxed">Antes de investir tempo e energia, clarify: o que você espera aprender? Como isso muda sua vida? Se não souber responder, talvez não seja o momento certo.</p>
+      </div>
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4"><p class="text-gray-300 text-sm">💡 Você pode continuar a análise, mas a motivação clara multiplicará seus resultados.</p></div>
+      ${pBtn('Continuar a análise →','eduGoP2()')}${bBtn('go(1)')}
+    </div>`);
+    setProgress(12.5);
+  }
+  function eduGoP2() { S.eduMotiv='pressure'; go(2); }
+  function renderEdu2(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🎯','sky','Fase 2','Alinhamento de Objetivos','Estudar o que não serve ao momento atual é custo de oportunidade.')}
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 text-center">
+        <p class="text-white text-lg font-semibold">Este aprendizado se conecta com seus <span class="text-sky-400 font-extrabold">objetivos atuais</span>?</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        ${cBtn('🎯&nbsp;&nbsp;Sim, contribui diretamente para o que construo agora',"S.eduAligned=true;go(3)",'sky')}
+        ${cBtn('📦&nbsp;&nbsp;Futuramente — ainda não chegou a hora','eduBacklog()','amber')}
+        ${cBtn('❌&nbsp;&nbsp;Não se alinha com meu foco atual','eduMisaligned()','gray')}
+      </div>${bBtn('go(1)')}
+    </div>`);
+  }
+  function eduBacklog() {
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-amber-900/50 border-2 border-amber-500 rounded-2xl p-5 text-center">
+        <div class="text-5xl mb-3 leading-none">📦</div>
+        <div class="text-amber-400 text-xs font-semibold uppercase tracking-widest mb-1">Backlog de Aprendizado</div>
+        <h2 class="text-white text-xl font-extrabold mb-3">Salve para o Futuro</h2>
+        <p class="text-amber-200 text-sm leading-relaxed">Esta é uma boa ideia fora do momento certo. Registre em um <strong class="text-white">backlog de aprendizados</strong> para quando o contexto permitir.</p>
+      </div>
+      ${cBtn('🔄 Avaliar outro aprendizado','go(0)','sky')}${bBtn('go(2)')}
+    </div>`);
+    setProgress(50);
+  }
+  function eduMisaligned() {
+    H(app(), `<div class="slide-in flex flex-col gap-5 py-2">
+      <div class="bg-gray-800 border-2 border-gray-600 rounded-2xl p-5 text-center">
+        <div class="text-5xl mb-3 leading-none">🔀</div>
+        <div class="text-gray-400 text-xs font-semibold uppercase tracking-widest mb-1">Fora do Foco</div>
+        <h2 class="text-white text-xl font-extrabold mb-3">Risco de Dispersão</h2>
+        <p class="text-gray-300 text-sm leading-relaxed">Aprender algo desalinhado com seus objetivos fragmenta o foco e dilui os resultados. Considere um <strong class="text-white">corte</strong> ou reavalie se é realmente uma prioridade.</p>
+      </div>
+      ${pBtn('Reavalie seus objetivos →','go(2)')}${cBtn('🔄 Avaliar outro aprendizado','go(0)','sky')}
+    </div>`);
+    setProgress(50);
+  }
+  function renderEdu3(el) {
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('🔋','sky','Fase 3','Recursos Disponíveis','Começar sem recursos suficientes gera frustração e abandono.')}
+      <p class="text-gray-400 text-sm">Marque os recursos que você <strong class="text-white">confirma ter</strong> disponíveis agora.</p>
+      <div class="flex flex-col gap-3">
+        ${checkItem('edu',0,'⏰','Tenho tempo disponível','Posso estudar sem comprometer outras prioridades atuais.')}
+        ${checkItem('edu',1,'💰','O custo está no orçamento','O investimento financeiro é viável sem comprometer o básico.')}
+        ${checkItem('edu',2,'🧠','Tenho energia mental','Tenho capacidade cognitiva disponível para absorver este conteúdo.')}
+        ${checkItem('edu',3,'📅','A carga horária é compatível','Os horários ou a carga semanal se encaixam na minha rotina.')}
+      </div>
+      ${pBtn('Ver Plano →','edu3go()')}${bBtn('go(2)')}
+    </div>`);
+    initUI('edu');
+  }
+  function edu3go() { go(4); }
+  function renderEdu4(el) {
+    const all = S.eduRes.every(Boolean);
+    const count = S.eduRes.filter(Boolean).length;
+    H(el, `<div class="slide-in flex flex-col gap-5 py-2">
+      ${phaseHdr('📐','sky','Fase 4','Plano de Estudos','Defina estes quatro elementos antes de começar.')}
+      ${!all ? `<div class="bg-amber-950 border border-amber-700 rounded-2xl p-3 text-center"><p class="text-amber-300 text-sm">⚠️ ${4-count} recurso(s) ainda faltam — considere ajustar a carga ou o prazo primeiro.</p></div>` : ''}
+      <div class="flex flex-col gap-3">
+        ${[['1','sky','Definição do "Pronto"','Quando exatamente este aprendizado estará concluído? Número de aulas, projeto entregue, habilidade praticada.'],
+           ['2','violet','Formato Ideal','Curso estruturado, livro, vídeos, projeto prático, mentoría ou combinação? Escolha o que melhor se encaixa ao seu estilo.'],
+           ['3','green','Cronograma Realista','Defina um horário fixo semanal (ex: terças e quintas, 30min) em vez de "quando der". Consistência supera intensidade.'],
+           ['4','amber','Primeiro Passo (nas próximas 24h)','O que você faz hoje? Comprar o livro, agendar a aula, abrir o projeto. O início é o filtro real do compromisso.'],
+          ].map(([n,c,t,d])=>`
+          <div class="bg-gray-800 border border-${c}-900 rounded-2xl p-4">
+            <div class="flex items-center gap-3 mb-2">
+              <div class="bg-${c}-900 text-${c}-300 font-extrabold text-sm rounded-lg w-8 h-8 flex items-center justify-center flex-shrink-0">${n}</div>
+              <div class="text-white font-bold text-sm">${t}</div>
+            </div>
+            <p class="text-gray-300 text-sm leading-relaxed pl-11">${d}</p>
+          </div>`).join('')}
+      </div>
+      ${cBtn('🔄 Avaliar novo aprendizado','go(0)','sky')}
+    </div>`);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // INIT
+  // ─────────────────────────────────────────────────────────────────────────────
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+  </script>
+</body>
+</html>

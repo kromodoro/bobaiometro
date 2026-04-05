@@ -1,0 +1,20 @@
+{
+  "name": "Mapa de Autoproteção",
+  "short_name": "AutoProteção",
+  "description": "Guia de decisão passo a passo para situações que exigem autoproteção",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#030712",
+  "theme_color": "#4f46e5",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
